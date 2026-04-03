@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>College Helpdesk AI Chatbot</title>
+  <meta name="description" content="AI-powered FAQ chatbot for college students — get instant answers about admissions, exams, fees, placements, and more." />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
+  <style>
+    /* ═══════════════════════════════════════════════
+       CSS RESET & VARIABLES
+    ═══════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #0a0e1a;
+      --bg-secondary: #111828;
+      --bg-card: #1a2235;
+      --bg-input: #1e2a40;
+      --text-primary: #e8ecf4;
+      --text-secondary: #8892a8;
+      --text-muted: #5a6580;
+      --accent-1: #6366f1;
+      --accent-2: #8b5cf6;
+      --accent-3: #a78bfa;
+      --accent-gradient: linear-gradient(135deg, #6366f1, #8b5cf6, #a78bfa);
+      --bot-bubble: #1a2540;
+      --user-bubble: linear-gradient(135deg, #4f46e5, #7c3aed);
+      --border-color: rgba(99, 102, 241, 0.15);
+      --shadow-glow: 0 0 30px rgba(99, 102, 241, 0.12);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 24px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html { font-size: 16px; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ═══════════════════════════════════════════════
+       ANIMATED BACKGROUND
+    ═══════════════════════════════════════════════ */
+    .bg-animation {
+      position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    }
+    .bg-orb {
+      position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.12;
+      animation: orbFloat 20s ease-in-out infinite;
+    }
+    .bg-orb:nth-child(1) {
+      width: 500px; height: 500px; background: #6366f1;
+      top: -10%; left: -5%; animation-delay: 0s;
+    }
+    .bg-orb:nth-child(2) {
+      width: 400px; height: 400px; background: #8b5cf6;
+      top: 50%; right: -10%; animation-delay: -7s;
+    }
+    .bg-orb:nth-child(3) {
+      width: 350px; height: 350px; background: #a78bfa;
+      bottom: -10%; left: 30%; animation-delay: -14s;
+    }
+    @keyframes orbFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(40px, -30px) scale(1.05); }
+      66% { transform: translate(-20px, 20px) scale(0.95); }
+    }
+
+    /* ═══════════════════════════════════════════════
+       LAYOUT
+    ═══════════════════════════════════════════════ */
+    .app-wrapper {
+      position: relative; z-index: 1;
+      display: flex; height: 100vh; width: 100%;
+    }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar {
+      width: 320px; min-width: 320px;
+      background: rgba(17, 24, 40, 0.75);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid var(--border-color);
+      display: flex; flex-direction: column;
+      transition: var(--transition);
+    }
+    .sidebar-header {
+      padding: 28px 24px 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .logo-row {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 8px;
+    }
+    .logo-icon {
+      width: 48px; height: 48px; border-radius: var(--radius-md);
+      background: var(--accent-gradient);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; color: #fff;
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+    }
+    .logo-text h1 {
+      font-size: 1.15rem; font-weight: 700;
+      background: var(--accent-gradient); -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .logo-text span {
+      font-size: 0.72rem; color: var(--text-muted); font-weight: 500;
+      letter-spacing: 0.5px; text-transform: uppercase;
+    }
+
+    .sidebar-body { flex: 1; overflow-y: auto; padding: 16px; }
+
+    .quick-topics-title {
+      font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 1.2px; color: var(--text-muted); margin-bottom: 12px;
+      padding-left: 4px;
+    }
+
+    .topic-btn {
+      width: 100%; text-align: left;
+      background: rgba(26, 34, 53, 0.5);
+      border: 1px solid transparent; border-radius: var(--radius-sm);
+      padding: 12px 14px; margin-bottom: 6px;
+      color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;
+      cursor: pointer; transition: var(--transition);
+      display: flex; align-items: center; gap: 10px;
+      font-family: 'Inter', sans-serif;
+    }
+    .topic-btn i { font-size: 0.9rem; width: 20px; text-align: center; opacity: 0.7; }
+    .topic-btn:hover {
+      background: rgba(99, 102, 241, 0.1);
+      border-color: rgba(99, 102, 241, 0.25);
+      color: var(--text-primary);
+      transform: translateX(4px);
+    }
+    .topic-btn:hover i { opacity: 1; color: var(--accent-1); }
+
+    .sidebar-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border-color);
+    }
+    .sidebar-footer p {
+      font-size: 0.7rem; color: var(--text-muted); text-align: center;
+      line-height: 1.5;
+    }
+
+    /* ─── MAIN CHAT AREA ─── */
+    .chat-area {
+      flex: 1; display: flex; flex-direction: column;
+      min-width: 0;
+    }
+
+    /* ─── Chat Header ─── */
+    .chat-header {
+      padding: 16px 28px;
+      background: rgba(17, 24, 40, 0.5);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .chat-header-left { display: flex; align-items: center; gap: 12px; }
+    .status-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.5);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(52, 211, 153, 0.5); }
+      50% { box-shadow: 0 0 16px rgba(52, 211, 153, 0.8); }
+    }
+    .chat-header-left span { font-size: 0.88rem; font-weight: 500; }
+    .chat-header-right { display: flex; gap: 8px; }
+    .header-btn {
+      background: rgba(26, 34, 53, 0.6); border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm); width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-secondary); cursor: pointer; transition: var(--transition);
+      font-size: 0.9rem;
+    }
+    .header-btn:hover {
+      background: rgba(99, 102, 241, 0.15);
+      color: var(--accent-3); border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    /* ─── Messages Container ─── */
+    .messages-container {
+      flex: 1; overflow-y: auto; padding: 28px;
+      scroll-behavior: smooth;
+    }
+    .messages-container::-webkit-scrollbar { width: 6px; }
+    .messages-container::-webkit-scrollbar-track { background: transparent; }
+    .messages-container::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.25); border-radius: 3px;
+    }
+
+    /* ─── Welcome Screen ─── */
+    .welcome-screen {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; height: 100%; text-align: center;
+      animation: fadeInUp 0.6s ease;
+    }
+    .welcome-icon {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: var(--accent-gradient);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; color: #fff; margin-bottom: 20px;
+      box-shadow: 0 8px 40px rgba(99, 102, 241, 0.3);
+      animation: float 4s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .welcome-screen h2 {
+      font-size: 1.6rem; font-weight: 700; margin-bottom: 8px;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .welcome-screen p {
+      font-size: 0.9rem; color: var(--text-secondary);
+      max-width: 420px; line-height: 1.6; margin-bottom: 32px;
+    }
+
+    .suggestion-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 10px; max-width: 520px; width: 100%;
+    }
+    .suggestion-card {
+      background: rgba(26, 34, 53, 0.6);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md); padding: 16px;
+      cursor: pointer; transition: var(--transition);
+      text-align: left;
+    }
+    .suggestion-card:hover {
+      background: rgba(99, 102, 241, 0.1);
+      border-color: rgba(99, 102, 241, 0.35);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-glow);
+    }
+    .suggestion-card .sc-icon {
+      font-size: 1.1rem; margin-bottom: 8px; color: var(--accent-3);
+    }
+    .suggestion-card .sc-text {
+      font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;
+    }
+
+    /* ─── Message Bubbles ─── */
+    .message-row {
+      display: flex; gap: 12px; margin-bottom: 20px;
+      animation: fadeInUp 0.35s ease;
+    }
+    .message-row.user { justify-content: flex-end; }
+
+    .msg-avatar {
+      width: 36px; height: 36px; min-width: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; margin-top: 2px;
+    }
+    .msg-avatar.bot-avatar {
+      background: var(--accent-gradient); color: #fff;
+      box-shadow: 0 2px 12px rgba(99, 102, 241, 0.3);
+    }
+    .msg-avatar.user-avatar {
+      background: rgba(99, 102, 241, 0.2); color: var(--accent-3);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+
+    .msg-bubble {
+      max-width: 72%; padding: 14px 18px;
+      font-size: 0.88rem; line-height: 1.65;
+      position: relative;
+    }
+    .msg-bubble.bot {
+      background: var(--bot-bubble);
+      border: 1px solid var(--border-color);
+      border-radius: 4px var(--radius-lg) var(--radius-lg) var(--radius-lg);
+      color: var(--text-primary);
+    }
+    .msg-bubble.user {
+      background: var(--user-bubble);
+      border-radius: var(--radius-lg) 4px var(--radius-lg) var(--radius-lg);
+      color: #fff;
+    }
+    .msg-time {
+      font-size: 0.65rem; color: var(--text-muted);
+      margin-top: 6px;
+    }
+    .message-row.user .msg-time { text-align: right; }
+
+    /* Typing indicator */
+    .typing-indicator { display: flex; gap: 5px; padding: 8px 4px; }
+    .typing-indicator span {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent-3); opacity: 0.4;
+      animation: typingBounce 1.4s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+      30% { transform: translateY(-8px); opacity: 1; }
+    }
+
+    /* ─── Input Bar ─── */
+    .input-bar {
+      padding: 16px 28px 22px;
+      background: rgba(17, 24, 40, 0.5);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-color);
+    }
+    .input-row {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 6px 6px 6px 20px;
+      transition: var(--transition);
+    }
+    .input-row:focus-within {
+      border-color: rgba(99, 102, 241, 0.5);
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.1);
+    }
+    .input-row input {
+      flex: 1; background: none; border: none; outline: none;
+      color: var(--text-primary); font-size: 0.9rem;
+      font-family: 'Inter', sans-serif;
+    }
+    .input-row input::placeholder { color: var(--text-muted); }
+    .send-btn {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: var(--accent-gradient); border: none;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 1rem; cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 2px 12px rgba(99, 102, 241, 0.35);
+    }
+    .send-btn:hover {
+      transform: scale(1.08);
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.5);
+    }
+    .send-btn:active { transform: scale(0.95); }
+
+    .input-hint {
+      text-align: center; margin-top: 8px;
+      font-size: 0.68rem; color: var(--text-muted);
+    }
+
+    /* ─── Animations ─── */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .messages-container { padding: 16px; }
+      .input-bar { padding: 12px 16px 16px; }
+      .msg-bubble { max-width: 85%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Animated Background -->
+  <div class="bg-animation">
+    <div class="bg-orb"></div>
+    <div class="bg-orb"></div>
+    <div class="bg-orb"></div>
+  </div>
+
+  <div class="app-wrapper">
+
+    <!-- ═══ SIDEBAR ═══ -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-row">
+          <div class="logo-icon"><i class="fas fa-robot"></i></div>
+          <div class="logo-text">
+            <h1>CampusBot AI</h1>
+            <span>Student Helpdesk</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-body">
+        <p class="quick-topics-title">Quick Topics</p>
+
+        <button class="topic-btn" onclick="askTopic('admission process')">
+          <i class="fas fa-graduation-cap"></i> Admission Process
+        </button>
+        <button class="topic-btn" onclick="askTopic('exam timetable')">
+          <i class="fas fa-calendar-alt"></i> Exam Timetable
+        </button>
+        <button class="topic-btn" onclick="askTopic('attendance rules')">
+          <i class="fas fa-clipboard-check"></i> Attendance Rules
+        </button>
+        <button class="topic-btn" onclick="askTopic('assignment submission')">
+          <i class="fas fa-file-upload"></i> Assignment Submission
+        </button>
+        <button class="topic-btn" onclick="askTopic('library timing')">
+          <i class="fas fa-book-open"></i> Library Timing
+        </button>
+        <button class="topic-btn" onclick="askTopic('fee payment')">
+          <i class="fas fa-credit-card"></i> Fee Payment
+        </button>
+        <button class="topic-btn" onclick="askTopic('lab schedule')">
+          <i class="fas fa-flask"></i> Lab Schedule
+        </button>
+        <button class="topic-btn" onclick="askTopic('placement queries')">
+          <i class="fas fa-briefcase"></i> Placement Queries
+        </button>
+        <button class="topic-btn" onclick="askTopic('hostel info')">
+          <i class="fas fa-building"></i> Hostel Information
+        </button>
+        <button class="topic-btn" onclick="askTopic('scholarship')">
+          <i class="fas fa-award"></i> Scholarships
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <p>AI Post-Lab Project &bull; 2026<br/>College Student Helpdesk</p>
+      </div>
+    </aside>
+
+    <!-- ═══ CHAT AREA ═══ -->
+    <main class="chat-area">
+
+      <!-- Chat Header -->
+      <header class="chat-header">
+        <div class="chat-header-left">
+          <div class="status-dot"></div>
+          <span>CampusBot is online</span>
+        </div>
+        <div class="chat-header-right">
+          <button class="header-btn" id="clearChatBtn" title="Clear chat" onclick="clearChat()">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages -->
+      <div class="messages-container" id="messagesContainer">
+        <!-- Welcome screen shown initially -->
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-icon"><i class="fas fa-robot"></i></div>
+          <h2>Welcome to CampusBot AI</h2>
+          <p>Your intelligent college helpdesk assistant. Ask me anything about admissions, exams, fees, placements, and more!</p>
+          <div class="suggestion-grid">
+            <div class="suggestion-card" onclick="askTopic('admission process')">
+              <div class="sc-icon"><i class="fas fa-graduation-cap"></i></div>
+              <div class="sc-text">How does the admission process work?</div>
+            </div>
+            <div class="suggestion-card" onclick="askTopic('exam timetable')">
+              <div class="sc-icon"><i class="fas fa-calendar-alt"></i></div>
+              <div class="sc-text">When are the upcoming exams?</div>
+            </div>
+            <div class="suggestion-card" onclick="askTopic('fee payment')">
+              <div class="sc-icon"><i class="fas fa-credit-card"></i></div>
+              <div class="sc-text">How do I pay my semester fees?</div>
+            </div>
+            <div class="suggestion-card" onclick="askTopic('placement queries')">
+              <div class="sc-icon"><i class="fas fa-briefcase"></i></div>
+              <div class="sc-text">Tell me about campus placements</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Bar -->
+      <div class="input-bar">
+        <div class="input-row">
+          <input type="text" id="userInput" placeholder="Ask me anything about college…"
+                 autocomplete="off" onkeydown="if(event.key==='Enter')sendMessage()" />
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+            <i class="fas fa-paper-plane"></i>
+          </button>
+        </div>
+        <p class="input-hint">Press Enter to send &bull; Try asking about admissions, exams, fees, or placements</p>
+      </div>
+
+    </main>
+  </div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   KNOWLEDGE BASE  —  FAQ data for the college helpdesk
+═══════════════════════════════════════════════════════ */
+const knowledgeBase = [
+  {
+    keywords: ["admission", "admissions", "admit", "enroll", "enrollment", "apply", "application", "entrance", "entry"],
+    question: "Admission Process",
+    answer: `The admission process at our college involves the following steps:
+
+<b>1.</b> Fill the online application form on the college website during the admission window (usually May–July).
+<b>2.</b> Upload the required documents — mark sheets, ID proof, photographs, and category certificate (if applicable).
+<b>3.</b> Appear for the entrance exam or merit-based selection, depending on the course.
+<b>4.</b> Attend the counseling session on the allotted date.
+<b>5.</b> Pay the admission fee and complete document verification to confirm your seat.
+
+📌 <i>For any issues, contact the Admission Cell at <b>admissions@college.edu</b> or call <b>1800-XXX-XXXX</b>.</i>`
+  },
+  {
+    keywords: ["exam", "exams", "examination", "timetable", "schedule", "datesheet", "date sheet", "test", "midterm", "endterm", "semester"],
+    question: "Exam Timetable",
+    answer: `Here's the upcoming examination schedule:
+
+📅 <b>Mid-Semester Exams:</b> 2nd week of March & September
+📅 <b>End-Semester Exams:</b> Last week of April & November
+📅 <b>Supplementary Exams:</b> July (for re-appearing students)
+
+The detailed date-sheet is published on the college portal <b>2 weeks</b> before the exams begin. Students can also check the notice board near the Examination Cell.
+
+📌 <i>Carry your college ID card and hall ticket to the exam hall. Use of electronic devices is strictly prohibited.</i>`
+  },
+  {
+    keywords: ["attendance", "absent", "present", "leave", "shortage", "proxy", "minimum", "75", "percentage"],
+    question: "Attendance Rules",
+    answer: `The college follows a strict attendance policy:
+
+✅ <b>Minimum 75% attendance</b> is mandatory to be eligible for end-semester exams.
+✅ Students falling below <b>65%</b> will receive a warning notice.
+✅ Below <b>50%</b> attendance may lead to <b>debarment from exams</b>.
+
+<b>Leave Policy:</b>
+• Medical leave requires a valid medical certificate submitted within 7 days.
+• Prior approval from the HOD is needed for any planned leave.
+• Attendance is tracked through the biometric system & faculty records.
+
+📌 <i>You can check your attendance on the student portal under "My Attendance."</i>`
+  },
+  {
+    keywords: ["assignment", "assignments", "submit", "submission", "deadline", "homework", "project", "report", "upload"],
+    question: "Assignment Submission",
+    answer: `Assignment submission guidelines:
+
+📝 <b>Format:</b> Assignments must be submitted in PDF format with a proper cover page (Name, Roll No, Subject, Date).
+📝 <b>Platform:</b> Upload on the college LMS (Learning Management System) portal.
+📝 <b>Deadline:</b> Submissions are due by <b>11:59 PM</b> on the deadline date. Late submissions attract a <b>10% penalty per day</b>.
+📝 <b>Plagiarism:</b> Assignments are checked through anti-plagiarism software. Similarity above <b>30%</b> will result in rejection.
+
+📌 <i>For LMS login issues, email <b>itsupport@college.edu</b>.</i>`
+  },
+  {
+    keywords: ["library", "books", "book", "borrow", "reading", "timing", "timings", "hours", "study room", "reference"],
+    question: "Library Timing & Services",
+    answer: `📚 <b>Library Timings:</b>
+
+• <b>Monday – Friday:</b> 8:00 AM – 8:00 PM
+• <b>Saturday:</b> 9:00 AM – 5:00 PM
+• <b>Sunday & Holidays:</b> Closed
+
+<b>Services Available:</b>
+✅ Issue up to <b>4 books</b> for 14 days (renewable once).
+✅ Access to digital journals and e-books via the library portal.
+✅ Dedicated quiet study rooms and group discussion rooms.
+✅ Photocopy & printing facility available at the circulation desk.
+
+📌 <i>Overdue fine: ₹5 per day per book. Lost books must be replaced or paid at 2× MRP.</i>`
+  },
+  {
+    keywords: ["fee", "fees", "payment", "pay", "tuition", "challan", "installment", "refund", "scholarship fee"],
+    question: "Fee Payment",
+    answer: `💳 <b>Fee Payment Details:</b>
+
+• <b>Mode:</b> Online payment via the college portal (Debit/Credit Card, Net Banking, UPI) or bank challan.
+• <b>Semester Fee Deadline:</b> Within <b>30 days</b> of the semester start date.
+• <b>Late Fee:</b> ₹100/day after deadline, max ₹2,000.
+
+<b>Installment Option:</b>
+Students with financial constraints can apply for the <b>2-part installment plan</b> through the Accounts Office.
+
+<b>Refund Policy:</b>
+• Full refund if withdrawal is within 15 days of admission.
+• 50% refund up to 30 days. No refund after 30 days.
+
+📌 <i>Download fee receipts from the portal under "Fee Statements."</i>`
+  },
+  {
+    keywords: ["lab", "labs", "laboratory", "practical", "schedule", "slot", "computer lab", "science lab", "workshop"],
+    question: "Lab Schedule",
+    answer: `🔬 <b>Lab Schedule Information:</b>
+
+Labs are conducted as per the time-table published at the beginning of each semester.
+
+<b>General Lab Timings:</b>
+• <b>Morning Slot:</b> 9:00 AM – 12:00 PM
+• <b>Afternoon Slot:</b> 1:00 PM – 4:00 PM
+
+<b>Lab Rules:</b>
+✅ Wear prescribed lab coat and safety gear.
+✅ Bring your lab manual and observation notebook.
+✅ Complete the experiment and get it signed by the lab instructor before leaving.
+✅ Maintain cleanliness and follow safety protocols.
+
+📌 <i>Lab schedule changes are notified via the department notice board and student portal.</i>`
+  },
+  {
+    keywords: ["placement", "placements", "job", "recruit", "recruitment", "company", "companies", "campus", "interview", "career", "package", "salary", "offer"],
+    question: "Placement Queries",
+    answer: `💼 <b>Campus Placement Information:</b>
+
+The Training & Placement Cell actively coordinates campus recruitment drives.
+
+<b>Key Highlights:</b>
+• <b>150+ companies</b> visit the campus annually for recruitment.
+• <b>Average Package:</b> ₹5.5 LPA | <b>Highest Package:</b> ₹28 LPA (2025 batch).
+• <b>Top Recruiters:</b> TCS, Infosys, Wipro, Accenture, Amazon, Deloitte, and more.
+
+<b>Eligibility:</b>
+✅ Minimum <b>60% aggregate</b> (no active backlogs).
+✅ Register on the placement portal before the drive season (August).
+
+<b>Preparation Support:</b>
+✅ Aptitude & soft-skills training from 5th semester.
+✅ Mock interviews and resume-building workshops.
+
+📌 <i>Contact the Placement Cell at <b>placement@college.edu</b>.</i>`
+  },
+  {
+    keywords: ["hostel", "room", "accommodation", "mess", "warden", "hostel fee", "roommate", "curfew"],
+    question: "Hostel Information",
+    answer: `🏠 <b>Hostel Facilities:</b>
+
+<b>Rooms:</b> Double and triple sharing rooms with attached washrooms, beds, study desks, and cupboards.
+
+<b>Timings:</b>
+• <b>Gate closes:</b> 9:00 PM (weekdays), 10:00 PM (weekends)
+• <b>Mess Timings:</b> Breakfast 7–9 AM | Lunch 12–2 PM | Dinner 7–9 PM
+
+<b>Facilities:</b>
+✅ 24/7 Wi-Fi, hot water, laundry service
+✅ Common room with TV and indoor games
+✅ Gym and sports area access
+
+<b>Hostel Fee:</b> ₹60,000 – ₹80,000 per year (varies by room type).
+
+📌 <i>For room allotment or complaints, contact the Hostel Warden's office.</i>`
+  },
+  {
+    keywords: ["scholarship", "scholarships", "financial aid", "merit", "freeship", "stipend", "grant"],
+    question: "Scholarships",
+    answer: `🎓 <b>Scholarship Opportunities:</b>
+
+<b>Available Scholarships:</b>
+• <b>Merit Scholarship:</b> Top 5% students (based on CGPA) — up to ₹50,000/year.
+• <b>Need-Based Scholarship:</b> For economically weaker students — covers up to 50% of tuition.
+• <b>Government Scholarships:</b> SC/ST/OBC/Minority scholarships via state portals.
+• <b>Sports Scholarship:</b> For national/state-level sports achievers.
+
+<b>How to Apply:</b>
+1. Check eligibility on the scholarship portal.
+2. Submit the application with income certificate and academic records.
+3. Deadline: Usually <b>August 31</b> each year.
+
+📌 <i>Visit the Scholarship Cell (Room 105, Admin Block) for guidance.</i>`
+  },
+  {
+    keywords: ["transport", "bus", "shuttle", "route", "pick", "drop", "vehicle"],
+    question: "Transport Facility",
+    answer: `🚌 <b>College Transport:</b>
+
+The college operates bus services across <b>15+ routes</b> covering major areas of the city.
+
+<b>Timings:</b>
+• <b>Morning Pick-up:</b> 7:00 AM – 8:30 AM
+• <b>Evening Drop:</b> 4:30 PM & 6:00 PM
+
+<b>Fee:</b> ₹15,000 – ₹25,000 per year (based on distance).
+
+📌 <i>Register for transport at the Transport Office. Bus passes are mandatory.</i>`
+  },
+  {
+    keywords: ["club", "clubs", "event", "events", "fest", "festival", "extracurricular", "cultural", "technical", "hackathon"],
+    question: "Clubs & Events",
+    answer: `🎉 <b>Student Clubs & Events:</b>
+
+<b>Active Clubs:</b>
+• 🖥 Coding Club — Hackathons, competitive coding
+• 🎨 Arts & Design Club — Poster design, digital art
+• 🎵 Music & Dance Club — Cultural fests, performances
+• 📸 Photography Club — Photo walks, exhibitions
+• 🗣 Debate & MUN Club — Debates, Model UN conferences
+• 🤖 Robotics Club — Bot-building, tech exhibitions
+
+<b>Major Fests:</b>
+• <b>TechFusion</b> (September) — Annual tech fest
+• <b>Rhapsody</b> (February) — Annual cultural fest
+
+📌 <i>Join clubs through the Student Council page on the college portal.</i>`
+  },
+  {
+    keywords: ["contact", "phone", "email", "helpline", "number", "reach", "office", "address"],
+    question: "Contact Information",
+    answer: `📞 <b>Important Contacts:</b>
+
+• <b>Main Office:</b> 1800-XXX-XXXX
+• <b>Admission Cell:</b> admissions@college.edu
+• <b>Exam Cell:</b> exams@college.edu
+• <b>Placement Cell:</b> placement@college.edu
+• <b>IT Support:</b> itsupport@college.edu
+• <b>Hostel Warden:</b> hostel@college.edu
+
+<b>Address:</b> XYZ College of Engineering, University Road, City – 400001
+
+📌 <i>Office hours: Monday–Friday, 9:00 AM – 5:00 PM.</i>`
+  },
+  {
+    keywords: ["hello", "hi", "hey", "good morning", "good evening", "good afternoon", "greetings", "howdy"],
+    question: "Greeting",
+    answer: `Hello! 👋 Welcome to <b>CampusBot AI</b> — your friendly college helpdesk assistant!
+
+I can help you with questions about:
+🎓 Admissions &nbsp; 📅 Exams &nbsp; 📝 Assignments
+📚 Library &nbsp; 💳 Fees &nbsp; 🔬 Labs
+💼 Placements &nbsp; 🏠 Hostel &nbsp; 🎓 Scholarships
+
+Just type your question or click a topic from the sidebar to get started!`
+  },
+  {
+    keywords: ["thank", "thanks", "thankyou", "thank you", "appreciated", "helpful"],
+    question: "Thanks",
+    answer: `You're welcome! 😊 I'm glad I could help. If you have any more questions, feel free to ask anytime. Good luck with your studies! 🎓`
+  },
+  {
+    keywords: ["bye", "goodbye", "see you", "later", "exit", "quit"],
+    question: "Goodbye",
+    answer: `Goodbye! 👋 Have a great day ahead! Remember, I'm here 24/7 whenever you need help. See you soon! 🌟`
+  }
+];
+
+/* ═══════════════════════════════════════════════════════
+   AI MATCHING ENGINE
+═══════════════════════════════════════════════════════ */
+
+// Preprocess text: lowercase, remove punctuation, tokenize
+function preprocess(text) {
+  return text.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter(w => w.length > 1);
+}
+
+// Stop words to ignore during matching
+const stopWords = new Set([
+  'is', 'the', 'a', 'an', 'of', 'to', 'in', 'for', 'on', 'at', 'by',
+  'it', 'do', 'me', 'my', 'we', 'us', 'or', 'if', 'so', 'am', 'be',
+  'can', 'how', 'what', 'when', 'where', 'who', 'which', 'tell', 'about',
+  'please', 'want', 'know', 'need', 'get', 'give', 'show', 'find'
+]);
+
+// Stemming: very simple suffix stripping
+function simpleStem(word) {
+  if (word.length <= 3) return word;
+  return word
+    .replace(/ies$/, 'y')
+    .replace(/es$/, '')
+    .replace(/s$/, '')
+    .replace(/ing$/, '')
+    .replace(/tion$/, 't')
+    .replace(/ment$/, '');
+}
+
+function findBestMatch(userInput) {
+  const tokens = preprocess(userInput);
+  const meaningfulTokens = tokens.filter(t => !stopWords.has(t));
+  const stemmed = meaningfulTokens.map(simpleStem);
+
+  let bestScore = 0;
+  let bestMatch = null;
+
+  for (const entry of knowledgeBase) {
+    let score = 0;
+
+    for (const token of meaningfulTokens) {
+      for (const keyword of entry.keywords) {
+        // Exact match
+        if (token === keyword) { score += 3; continue; }
+        // Stem match
+        if (simpleStem(token) === simpleStem(keyword)) { score += 2.5; continue; }
+        // Partial / substring match
+        if (keyword.includes(token) || token.includes(keyword)) { score += 1.5; }
+      }
+    }
+
+    // Boost for multi-word keyword phrase match
+    const lowerInput = userInput.toLowerCase();
+    for (const keyword of entry.keywords) {
+      if (keyword.includes(' ') && lowerInput.includes(keyword)) {
+        score += 4;
+      }
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestMatch = entry;
+    }
+  }
+
+  // Threshold — if score is too low, return fallback
+  if (bestScore < 1.5) return null;
+  return bestMatch;
+}
+
+/* ═══════════════════════════════════════════════════════
+   CHAT ENGINE
+═══════════════════════════════════════════════════════ */
+
+const messagesContainer = document.getElementById('messagesContainer');
+const userInput = document.getElementById('userInput');
+const welcomeScreen = document.getElementById('welcomeScreen');
+let chatStarted = false;
+
+function getTimeString() {
+  return new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+}
+
+function hideWelcome() {
+  if (!chatStarted) {
+    chatStarted = true;
+    welcomeScreen.style.display = 'none';
+  }
+}
+
+function appendMessage(text, sender) {
+  hideWelcome();
+
+  const row = document.createElement('div');
+  row.className = `message-row ${sender}`;
+
+  if (sender === 'bot') {
+    row.innerHTML = `
+      <div class="msg-avatar bot-avatar"><i class="fas fa-robot"></i></div>
+      <div>
+        <div class="msg-bubble bot">${text}</div>
+        <div class="msg-time">${getTimeString()}</div>
+      </div>`;
+  } else {
+    row.innerHTML = `
+      <div>
+        <div class="msg-bubble user">${text}</div>
+        <div class="msg-time">${getTimeString()}</div>
+      </div>
+      <div class="msg-avatar user-avatar"><i class="fas fa-user"></i></div>`;
+  }
+
+  messagesContainer.appendChild(row);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function showTyping() {
+  hideWelcome();
+  const row = document.createElement('div');
+  row.className = 'message-row bot';
+  row.id = 'typingRow';
+  row.innerHTML = `
+    <div class="msg-avatar bot-avatar"><i class="fas fa-robot"></i></div>
+    <div>
+      <div class="msg-bubble bot">
+        <div class="typing-indicator">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>`;
+  messagesContainer.appendChild(row);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typingRow');
+  if (el) el.remove();
+}
+
+function sendMessage() {
+  const text = userInput.value.trim();
+  if (!text) return;
+
+  appendMessage(text, 'user');
+  userInput.value = '';
+
+  // Show typing animation
+  showTyping();
+
+  // Simulate AI "thinking" time
+  const delay = 600 + Math.random() * 800;
+  setTimeout(() => {
+    removeTyping();
+
+    const match = findBestMatch(text);
+    if (match) {
+      appendMessage(match.answer, 'bot');
+    } else {
+      appendMessage(
+        `I'm sorry, I couldn't find information about that specific topic. 😅<br><br>Here are some things I can help with:<br>
+🎓 Admissions &nbsp; 📅 Exams &nbsp; 📝 Assignments<br>
+📚 Library &nbsp; 💳 Fees &nbsp; 🔬 Labs<br>
+💼 Placements &nbsp; 🏠 Hostel &nbsp; 🎓 Scholarships<br><br>
+Please try rephrasing your question or click a topic from the sidebar!`,
+        'bot'
+      );
+    }
+  }, delay);
+}
+
+function askTopic(topic) {
+  userInput.value = '';
+  appendMessage(topic.charAt(0).toUpperCase() + topic.slice(1), 'user');
+
+  showTyping();
+  const delay = 500 + Math.random() * 600;
+  setTimeout(() => {
+    removeTyping();
+    const match = findBestMatch(topic);
+    if (match) {
+      appendMessage(match.answer, 'bot');
+    }
+  }, delay);
+}
+
+function clearChat() {
+  messagesContainer.innerHTML = '';
+  chatStarted = false;
+  // Re-add welcome screen
+  const ws = document.createElement('div');
+  ws.className = 'welcome-screen';
+  ws.id = 'welcomeScreen';
+  ws.innerHTML = `
+    <div class="welcome-icon"><i class="fas fa-robot"></i></div>
+    <h2>Welcome to CampusBot AI</h2>
+    <p>Your intelligent college helpdesk assistant. Ask me anything about admissions, exams, fees, placements, and more!</p>
+    <div class="suggestion-grid">
+      <div class="suggestion-card" onclick="askTopic('admission process')">
+        <div class="sc-icon"><i class="fas fa-graduation-cap"></i></div>
+        <div class="sc-text">How does the admission process work?</div>
+      </div>
+      <div class="suggestion-card" onclick="askTopic('exam timetable')">
+        <div class="sc-icon"><i class="fas fa-calendar-alt"></i></div>
+        <div class="sc-text">When are the upcoming exams?</div>
+      </div>
+      <div class="suggestion-card" onclick="askTopic('fee payment')">
+        <div class="sc-icon"><i class="fas fa-credit-card"></i></div>
+        <div class="sc-text">How do I pay my semester fees?</div>
+      </div>
+      <div class="suggestion-card" onclick="askTopic('placement queries')">
+        <div class="sc-icon"><i class="fas fa-briefcase"></i></div>
+        <div class="sc-text">Tell me about campus placements</div>
+      </div>
+    </div>`;
+  messagesContainer.appendChild(ws);
+}
+
+// Focus input on load
+userInput.focus();
+</script>
+
+</body>
+</html>
